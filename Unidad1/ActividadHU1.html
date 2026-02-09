@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Técnico: Apps Híbridas vs Nativas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --nativa-color: #0d6efd; /* Azul Bootstrap */
+            --hibrida-color: #198754; /* Verde Bootstrap */
+            --dark-color: #212529;
+        }
+        html{ height: 100vh; }
+        body { background-color: #f8f9fa; min-height: 100%; display: flex; align-items: center; }
+        .game-container { max-width: 800px; margin: auto; text-align: center; }
+        
+        /* Estilos de las cartas */
+        .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 20px; }
+        .memory-card { height: 120px; cursor: pointer; perspective: 1000px; }
+        .card-inner { 
+            position: relative; width: 100%; height: 100%; text-align: center; 
+            transition: transform 0.6s; transform-style: preserve-3d; box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 10px;
+        }
+        .memory-card.flipped .card-inner { transform: rotateY(180deg); }
+        .memory-card.matched { opacity: 0.3; cursor: default; filter: grayscale(1); }
+
+        .card-front, .card-back {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            display: flex; align-items: center; justify-content: center; border-radius: 10px; padding: 10px;
+        }
+        .card-front { background-color: var(--dark-color); color: white; font-size: 2rem; }
+        .card-back { 
+            background-color: white; color: var(--dark-color); transform: rotateY(180deg); 
+            border: 3px solid var(--dark-color); font-weight: bold; font-size: 0.9rem;
+        }
+        #status-msg { height: 30px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container game-container shadow-lg p-5 bg-white rounded">
+    <h1 class="display-5 fw-bold text-primary mb-3">Reto de Arquitectura</h1>
+    <p class="lead text-muted">¿Sabes qué hay detrás de estas aplicaciones?</p>
+    
+    <div id="status-msg" class="text-warning mb-4 fs-5">Cargando desafío...</div>
+
+    <div class="memory-grid" id="game-board">
+        </div>
+
+    <div class="mt-5">
+        <button class="btn btn-outline-primary btn-lg px-5" onclick="startGame()">
+            Reiniciar Juego
+        </button>
+    </div>
+</div>
+
+<script>
+    const cardsData = [
+        { name: "Instagram", desc: "Híbrida: Bridge de React Native" },
+        { name: "Uber", desc: "Híbrida: Arquitectura RIBs/Web" },
+        { name: "Gmail", desc: "Híbrida: Contenedor HTML5" },
+        { name: "Calculadora", desc: "Nativa: Acceso directo CPU" },
+        { name: "Google Maps", desc: "Nativa: Renderizado C++" },
+        { name: "Cámara", desc: "Nativa: API del Sensor" }
+    ];
+
+    let flippedCards = [];
+    let canPlay = false;
+
+    function createBoard() {
+        const board = document.getElementById('game-board');
+        board.innerHTML = '';
+        let gameCards = [];
+        
+        cardsData.forEach(item => {
+            gameCards.push({ text: item.name, match: item.name });
+            gameCards.push({ text: item.desc, match: item.name });
+        });
+
+        gameCards.sort(() => Math.random() - 0.5);
+
+        gameCards.forEach((data) => {
+            const card = document.createElement('div');
+            card.classList.add('memory-card', 'flipped'); // Empiezan mostrando contenido
+            card.dataset.match = data.match;
+            
+            card.innerHTML = `
+                <div class="card-inner">
+                    <div class="card-front text-white">?</div>
+                    <div class="card-back border-primary shadow-sm">${data.text}</div>
+                </div>
+            `;
+            
+            card.onclick = () => {
+                if (!canPlay || flippedCards.length >= 2 || card.classList.contains('flipped')) return;
+                card.classList.add('flipped');
+                flippedCards.push(card);
+                if (flippedCards.length === 2) checkMatch();
+            };
+            board.appendChild(card);
+        });
+    }
+
+    function checkMatch() {
+        const [c1, c2] = flippedCards;
+        if (c1.dataset.match === c2.dataset.match) {
+            setTimeout(() => {
+                c1.classList.add('matched');
+                c2.classList.add('matched');
+                flippedCards = [];
+            }, 600);
+        } else {
+            setTimeout(() => {
+                c1.classList.remove('flipped');
+                c2.classList.remove('flipped');
+                flippedCards = [];
+            }, 1000);
+        }
+    }
+
+    function startGame() {
+        canPlay = false;
+        const status = document.getElementById('status-msg');
+        status.className = "text-danger mb-4 fs-5";
+        status.innerText = "¡Memoriza las posiciones rápidamente!";
+        
+        createBoard();
+
+        // 3 segundos para memorizar antes de ocultar
+        setTimeout(() => {
+            const cards = document.querySelectorAll('.memory-card');
+            cards.forEach(c => c.classList.remove('flipped'));
+            status.className = "text-success mb-4 fs-5";
+            status.innerText = "¡Tu turno! Encuentra las parejas.";
+            canPlay = true;
+        }, 5000);
+    }
+
+    window.onload = startGame;
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
